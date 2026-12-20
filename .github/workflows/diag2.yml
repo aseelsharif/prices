@@ -1,11 +1,8 @@
 name: diag2-energy
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -15,41 +12,56 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run diagnostics 2
+      - name: Run
         run: |
           mkdir -p data
           node --input-type=module <<'JS'
           import { writeFileSync } from "node:fs";
-          const UA = "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36";
+          const UA = "Mozilla/5.0 (Linux; Android 14) Chrome/124 Mobile Safari/537.36";
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-          const out = ["زمان: " + new Date().toISOString()];
+          const out = ["time: " + new Date().toISOString()];
           const log = (s) => { console.log(s); out.push(s); };
-
-          async function get(url, ms) {
+          async function get(u, ms) {
             const ac = new AbortController();
-            const timer = setTimeout(() => ac.abort(), ms);
+            const t = setTimeout(() => ac.abort(), ms);
             try {
-              const r = await fetch(url, { headers: { "User-Agent": UA, "Accept": "*/*" }, signal: ac.signal });
-              const body = await r.text();
-              return { status: r.status, body };
-            } catch (e) {
-              return { status: 0, body: "خطا: " + e.message };
-            } finally {
-              clearTimeout(timer);
+              const r = await fetch(u, { headers: { "User-Agent": UA }, signal: ac.signal });
+              return { s: r.status, b: await r.text() };
+            } catch (e) { return { s: 0, b: "ERR " + e.message }; }
+            finally { clearTimeout(t); }
+          }
+          const F = "DCOILWTICO DCOILBRENTEU DHHNGSP DGASNYH DDFUELNYH DHOILNYH DJFUELUSGULF DPROPANEMBTX".split(" ");
+          for (const s of F) {
+            const r = await get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + s + "&cosd=2026-11-15", 60000);
+            const L = r.b.replace(/\r/g, "").trim().split("\n");
+            log("### FRED " + s + " HTTP " + r.s + "\n" + L.slice(-3).join("\n").slice(0, 300));
+          }
+          const Y = "BZ=F CL=F NG=F RB=F HO=F".split(" ");
+          for (const s of Y) {
+            let r;
+            for (let i = 0; i < 3; i++) {
+              const h = i == 1 ? "query2" : "query1";
+              r = await get("https://" + h + ".finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(s) + "?range=5d&interval=1d", 20000);
+              if (r.s == 200) break;
+              await sleep(10000);
             }
+            let info = r.b.slice(0, 150);
+            if (r.s == 200) {
+              try {
+                const j = JSON.parse(r.b).chart.result[0];
+                info = "price=" + j.meta.regularMarketPrice + " t=" + j.meta.regularMarketTime;
+              } catch (e) { info = "parse fail"; }
+            }
+            log("### Yahoo " + s + " HTTP " + r.s + "\n" + info);
+            await sleep(8000);
           }
-
-          const fred = [
-            ["WTI", "DCOILWTICO"], ["BRENT", "DCOILBRENTEU"], ["NG", "DHHNGSP"],
-            ["GAS", "DGASNYH"], ["ULSD", "DDFUELNYH"], ["HO", "DHOILNYH"],
-            ["KERO", "DJFUELUSGULF"], ["LPG", "DPROPANEMBTX"]
-          ];
-          log("===== FRED (با صبر ۶۰ ثانیه) =====");
-          for (const [id, s] of fred) {
-            let r = await get(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${s}&cosd=2026-11-15`, 60000);
-            if (r.status === 0) { await sleep(3000); r = await get(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${s}&cosd=2026-11-15`, 60000); }
-            const lines = r.body.replace(/\r/g, "").trim().split("\n");
-            log(`### FRED ${id} (${s})\nHTTP ${r.status}\n` + lines.slice(0, 1).concat(lines.slice(-4)).join("\n").slice(0, 400) + "\n");
-          }
-
-          const y = [["BRENT", "BZ=F"], ["WTI", "CL=F"], ["NG", "NG=F"], ["GAS", "RB=
+          writeFileSync("data/diag2.txt", out.join("\n"));
+          JS
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/diag2.txt
+          git commit -m "diag2 result" || echo nothing
+          git pull --rebase || true
+          git push

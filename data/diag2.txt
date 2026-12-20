@@ -1,0 +1,31 @@
+time: 2026-12-20T17:41:47.420Z
+### FRED DCOILWTICO HTTP 0
+ERR This operation was aborted
+### FRED DCOILBRENTEU HTTP 0
+ERR This operation was aborted
+### FRED DHHNGSP HTTP 0
+ERR This operation was aborted
+### FRED DGASNYH HTTP 0
+ERR This operation was aborted
+### FRED DDFUELNYH HTTP 0
+ERR This operation was aborted
+### FRED DHOILNYH HTTP 0
+ERR This operation was aborted
+### FRED DJFUELUSGULF HTTP 0
+ERR This operation was aborted
+### FRED DPROPANEMBTX HTTP 0
+ERR This operation was aborted
+### Yahoo BZ=F HTTP 429
+Too Many Requests
+
+### Yahoo CL=F HTTP 429
+Too Many Requests
+
+### Yahoo NG=F HTTP 429
+Too Many Requests
+
+### Yahoo RB=F HTTP 429
+Too Many Requests
+
+### Yahoo HO=F HTTP 429
+Too Many Requests

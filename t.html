@@ -1,1 +1,31 @@
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EIA test</title></head>
+<body style="font-family:sans-serif;padding:12px">
+<h3>EIA browser test</h3>
+<input id="k" placeholder="EIA key" style="width:100%;padding:10px;font-size:16px">
+<button id="b" style="margin:10px 0;padding:12px;font-size:16px">Test</button>
+<pre id="o" style="white-space:pre-wrap;font-size:13px">ready</pre>
+<script>
+var S = ["RWTC","RBRTE","RNGWHHD","EER_EPMRU_PF4_Y35NY_DPG","EER_EPD2DXL0_PF4_Y35NY_DPG","EER_EPD2F_PF4_Y35NY_DPG","EER_EPJK_PF4_RGC_DPG","EER_EPLLPA_PF4_Y44MB_DPG"];
+document.getElementById("b").onclick = async function () {
+  var o = document.getElementById("o");
+  var key = document.getElementById("k").value.trim();
+  o.textContent = "loading...";
+  var u = "https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key=" + encodeURIComponent(key)
+    + "&frequency=daily&data[0]=value&sort[0][column]=period&sort[0][direction]=desc&length=60";
+  S.forEach(function (s) { u += "&facets[series][]=" + s; });
+  try {
+    var r = await fetch(u);
+    var j = await r.json();
+    var rows = (j.response && j.response.data) || [];
+    var seen = {}, t = "HTTP " + r.status + " rows=" + rows.length + "\n";
+    rows.forEach(function (x) {
+      if (!seen[x.series]) { seen[x.series] = 1; t += x.series + " " + x.period + " " + x.value + " " + x.units + "\n"; }
+    });
+    S.forEach(function (s) { if (!seen[s]) t += s + " MISSING\n"; });
+    o.textContent = t;
+  } catch (e) { o.textContent = "ERROR: " + e.message; }
+};
+</script></body></html>

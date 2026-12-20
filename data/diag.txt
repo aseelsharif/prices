@@ -1,4 +1,4 @@
-زمان: 2026-12-20T17:01:09.998Z
+زمان: 2026-12-20T17:14:35.613Z
 ### FRED-CSV-WTI (بدون کلید)
 خطا: This operation was aborted
 
@@ -28,8 +28,9 @@ HTTP 403
  
 
 ### Yahoo-CL=F
-HTTP 200
-{"chart":{"result":[{"meta":{"currency":"USD","symbol":"CL=F","exchangeName":"NYM","isCMEFuture":true,"fullExchangeName":"NY Mercantile","instrumentType":"FUTURE","firstTradeDate":967003200,"regularMarketTime":1797631193,"hasPrePostMarketData":false,"gmtoffset":-18000,"timezone":"EST","exchangeTimezoneName":"America/New_York","regularMarketPrice":80.69,"regularMarketChangePercent":-0.272,"fulldayP
+HTTP 429
+Too Many Requests
+
 
 ### Yahoo-BZ=F
 HTTP 429

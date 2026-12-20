@@ -1,0 +1,100 @@
+name: diag-energy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run diagnostics
+        env:
+          EIA_KEY: ${{ secrets.EIA_KEY }}
+          METALS_DEV_KEY: ${{ secrets.METALS_DEV_KEY }}
+          FRED_KEY: ${{ secrets.FRED_KEY }}
+          AV_KEY: ${{ secrets.AV_KEY }}
+          TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
+          FMP_KEY: ${{ secrets.FMP_KEY }}
+          OILPRICE_KEY: ${{ secrets.OILPRICE_KEY }}
+          NINJAS_KEY: ${{ secrets.NINJAS_KEY }}
+        run: |
+          mkdir -p data
+          node --input-type=module <<'JS'
+          import { writeFileSync } from "node:fs";
+          const E = process.env;
+          const keys = Object.values({
+            a: E.EIA_KEY, b: E.METALS_DEV_KEY, c: E.FRED_KEY, d: E.AV_KEY,
+            e: E.TWELVE_KEY, f: E.FMP_KEY, g: E.OILPRICE_KEY, h: E.NINJAS_KEY
+          }).filter(Boolean);
+          const mask = (s) => {
+            let o = String(s);
+            for (const k of keys) o = o.split(k).join("***");
+            return o;
+          };
+          const UA = "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36";
+          const T = [];
+          const add = (name, url, headers, needKey) => T.push({ name, url, headers: headers || {}, needKey });
+          const q = encodeURIComponent;
+
+          add("FRED-CSV-WTI (بدون کلید)", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILWTICO");
+          add("FRED-CSV-BRENT (بدون کلید)", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU");
+          add("FRED-CSV-NG (بدون کلید)", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP");
+          add("FRED-API-WTI (کلید FRED_KEY)", `https://api.stlouisfed.org/fred/series/observations?series_id=DCOILWTICO&api_key=${E.FRED_KEY}&file_type=json&sort_order=desc&limit=5`, {}, !E.FRED_KEY);
+          add("EIA-v2-WTI-Brent (کلید EIA_KEY)", `https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key=${E.EIA_KEY}&frequency=daily&data[0]=value&facets[series][]=RWTC&facets[series][]=RBRTE&sort[0][column]=period&sort[0][direction]=desc&length=5`, {}, !E.EIA_KEY);
+          add("EIA-bulk (بدون کلید)", "https://www.eia.gov/opendata/bulk/PET.zip");
+          for (const s of ["CL=F", "BZ=F", "NG=F", "RB=F", "HO=F"]) {
+            add("Yahoo-" + s, `https://query1.finance.yahoo.com/v8/finance/chart/${q(s)}?range=5d&interval=1d`, { "User-Agent": UA });
+          }
+          add("Yahoo-query2-CL=F", "https://query2.finance.yahoo.com/v8/finance/chart/CL%3DF?range=5d&interval=1d", { "User-Agent": UA });
+          for (const f of ["WTI", "BRENT", "NATURAL_GAS"]) {
+            add("AlphaVantage-" + f + " (کلید AV_KEY)", `https://www.alphavantage.co/query?function=${f}&interval=daily&apikey=${E.AV_KEY}`, {}, !E.AV_KEY);
+          }
+          add("TwelveData-WTI (کلید TWELVE_KEY)", `https://api.twelvedata.com/time_series?symbol=WTI/USD&interval=1day&outputsize=5&apikey=${E.TWELVE_KEY}`, {}, !E.TWELVE_KEY);
+          add("FMP-CLUSD (کلید FMP_KEY)", `https://financialmodelingprep.com/api/v3/quote/CLUSD?apikey=${E.FMP_KEY}`, {}, !E.FMP_KEY);
+          add("OilPriceAPI (کلید OILPRICE_KEY)", "https://api.oilpriceapi.com/v1/prices/latest", { Authorization: "Token " + E.OILPRICE_KEY }, !E.OILPRICE_KEY);
+          add("APINinjas-brent (کلید NINJAS_KEY)", "https://api.api-ninjas.com/v1/commodityprice?name=brent_crude_oil", { "X-Api-Key": E.NINJAS_KEY || "" }, !E.NINJAS_KEY);
+          add("MetalsDev-latest (کلید METALS_DEV_KEY)", `https://api.metals.dev/v1/latest?api_key=${E.METALS_DEV_KEY}&currency=USD&unit=toz`, {}, !E.METALS_DEV_KEY);
+          add("Stooq-CL.F", "https://stooq.com/q/d/l/?s=cl.f&i=d");
+          add("Stooq-NG.F", "https://stooq.com/q/d/l/?s=ng.f&i=d");
+
+          const out = [];
+          out.push("زمان: " + new Date().toISOString());
+          for (const t of T) {
+            let line;
+            if (t.needKey) {
+              line = `### ${t.name}\nنتیجه: رد شد (کلید ندارد)\n`;
+            } else {
+              try {
+                const ac = new AbortController();
+                const timer = setTimeout(() => ac.abort(), 20000);
+                const r = await fetch(t.url, { headers: { "User-Agent": "Mozilla/5.0", ...t.headers }, signal: ac.signal });
+                const buf = await r.text();
+                clearTimeout(timer);
+                const body = mask(buf).replace(/\r/g, "");
+                const first = body.split("\n").slice(0, 5).join("\n").slice(0, 400);
+                line = `### ${t.name}\nHTTP ${r.status}\n${first}\n`;
+              } catch (e) {
+                line = `### ${t.name}\nخطا: ${mask(e.message)}\n`;
+              }
+            }
+            console.log(line);
+            out.push(line);
+          }
+          writeFileSync("data/diag.txt", out.join("\n"));
+          JS
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/diag.txt
+          git commit -m "diag result" || echo "nothing"
+          git pull --rebase || true
+          git push

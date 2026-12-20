@@ -1,0 +1,90 @@
+زمان: 2026-12-20T17:01:09.998Z
+### FRED-CSV-WTI (بدون کلید)
+خطا: This operation was aborted
+
+### FRED-CSV-BRENT (بدون کلید)
+خطا: This operation was aborted
+
+### FRED-CSV-NG (بدون کلید)
+خطا: This operation was aborted
+
+### FRED-API-WTI (کلید FRED_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### EIA-v2-WTI-Brent (کلید EIA_KEY)
+HTTP 403
+<HTML><HEAD>
+<TITLE>Access Denied</TITLE>
+</HEAD><BODY>
+<H1>Access Denied</H1>
+ 
+
+### EIA-bulk (بدون کلید)
+HTTP 403
+<HTML><HEAD>
+<TITLE>Access Denied</TITLE>
+</HEAD><BODY>
+<H1>Access Denied</H1>
+ 
+
+### Yahoo-CL=F
+HTTP 200
+{"chart":{"result":[{"meta":{"currency":"USD","symbol":"CL=F","exchangeName":"NYM","isCMEFuture":true,"fullExchangeName":"NY Mercantile","instrumentType":"FUTURE","firstTradeDate":967003200,"regularMarketTime":1797631193,"hasPrePostMarketData":false,"gmtoffset":-18000,"timezone":"EST","exchangeTimezoneName":"America/New_York","regularMarketPrice":80.69,"regularMarketChangePercent":-0.272,"fulldayP
+
+### Yahoo-BZ=F
+HTTP 429
+Too Many Requests
+
+
+### Yahoo-NG=F
+HTTP 429
+Too Many Requests
+
+
+### Yahoo-RB=F
+HTTP 429
+Too Many Requests
+
+
+### Yahoo-HO=F
+HTTP 429
+Too Many Requests
+
+
+### Yahoo-query2-CL=F
+HTTP 429
+Too Many Requests
+
+
+### AlphaVantage-WTI (کلید AV_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### AlphaVantage-BRENT (کلید AV_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### AlphaVantage-NATURAL_GAS (کلید AV_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### TwelveData-WTI (کلید TWELVE_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### FMP-CLUSD (کلید FMP_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### OilPriceAPI (کلید OILPRICE_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### APINinjas-brent (کلید NINJAS_KEY)
+نتیجه: رد شد (کلید ندارد)
+
+### MetalsDev-latest (کلید METALS_DEV_KEY)
+HTTP 200
+{"status":"success","currency":"USD","unit":"toz","metals":{"gold":3657.845,"silver":42.8995,"platinum":1324.203,"palladium":926.028,"lbma_gold_am":3647.1,"lbma_gold_pm":3628.45,"lbma_silver":42.53,"lbma_platinum_am":1303.3,"lbma_platinum_pm":1311.85,"lbma_palladium_am":906.55,"lbma_palladium_pm":904.2,"mcx_gold":4233.0377,"mcx_gold_am":4201.7778,"mcx_gold_pm":4187.0394,"mcx_silver":50.9445,"mcx_s
+
+### Stooq-CL.F
+HTTP 403
+<meta charset=utf-8><title>Stooq</title><center style=font-family:arial;margin-top:50px><p><a href=/><img src=//static.stooq.com/stooq.svg height=68></a><p style=font-size:x-large>Access denied<p><small><a href=/>Main Page</a>
+
+### Stooq-NG.F
+HTTP 403
+<meta charset=utf-8><title>Stooq</title><center style=font-family:arial;margin-top:50px><p><a href=/><img src=//static.stooq.com/stooq.svg height=68></a><p style=font-size:x-large>Access denied<p><small><a href=/>Main Page</a>

@@ -8,37 +8,38 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Test EIA browser headers
+      - name: Extract EIA energy prices
         run: |
           node --input-type=module <<'JS'
           const url = 'https://www.eia.gov/petroleum/prices/data/12_series/D/PET_PRI_SPT_S1_D.json';
-
-          const tests = [
-            ['Default', {}],
-            ['Chrome', {
+          const r = await fetch(url, {
+            headers: {
               'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
               'Accept': 'application/json,text/plain,*/*',
               'Referer': 'https://www.eia.gov/'
-            }]
-          ];
-
-          for (const [name, headers] of tests) {
-            console.log('\nTEST:', name);
-            try {
-              const r = await fetch(url, {headers});
-              const body = await r.text();
-              console.log('HTTP:', r.status);
-              console.log('TYPE:', r.headers.get('content-type'));
-              console.log('BODY:', body.slice(0, 500));
-
-              if (r.ok) {
-                const j = JSON.parse(body);
-                console.log('JSON OK');
-                console.log('Release:', j.release_date);
-                console.log('HEAD:', JSON.stringify(j.series?.[0]?.data?.slice(0, 2)));
-              }
-            } catch (e) {
-              console.log('ERROR:', e.message);
             }
+          });
+          console.log('HTTP:', r.status);
+          if (!r.ok) throw new Error('EIA HTTP ' + r.status);
+          const j = await r.json();
+          console.log('Release:', j.release_date);
+          console.log('HEAD:', JSON.stringify(j.thead));
+          const ids = ['RWTC','RBRTE','EER_EPMRU_PF4_Y35NY_DPG','EER_EPD2DXL0_PF4_Y35NY_DPG','EER_EPD2F_PF4_Y35NY_DPG','EER_EPJK_PF4_RGC_DPG','EER_EPLLPA_PF4_Y44MB_DPG'];
+          for (const id of ids) {
+            const row = j.tbody.find(x => x.data?.[0] === id);
+            if (!row) {
+              console.log(id, 'NOT FOUND');
+              continue;
+            }
+            console.log('\nSERIES:', id);
+            console.log('DATA:', JSON.stringify(row.data));
+            const dates = j.thead;
+            const values = row.data.slice(4);
+            console.log('LAST:', JSON.stringify(
+              values.slice(-3).map((v,i) => ({
+                value: v,
+                date: dates[dates.length - Math.min(3, values.length) + i]
+              }))
+            ));
           }
           JS

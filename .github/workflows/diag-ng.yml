@@ -1,1 +1,38 @@
+name: Diagnose NG
+on:
+  workflow_dispatch:
 
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test EIA NG
+        env:
+          EIA_KEY: ${{ secrets.EIA_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          const u = new URL('https://api.eia.gov/v2/natural-gas/pri/fut/data/');
+          u.searchParams.set('api_key', process.env.EIA_KEY || '');
+          u.searchParams.set('frequency', 'daily');
+          u.searchParams.set('data[0]', 'value');
+          u.searchParams.append('facets[series][]', 'RNGWHHD');
+          u.searchParams.set('sort[0][column]', 'period');
+          u.searchParams.set('sort[0][direction]', 'desc');
+          u.searchParams.set('length', '5');
+          try {
+            const r = await fetch(u, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                'Accept': 'application/json,text/csv,*/*'
+              },
+              signal: AbortSignal.timeout(20000)
+            });
+            console.log('HTTP:', r.status);
+            const j = await r.json();
+            console.log('DATA:', JSON.stringify(j.response?.data?.slice(0, 5)));
+            if (!r.ok || !j.response?.data?.length) throw Error('NG data unavailable');
+          } catch (e) {
+            console.log('ERROR:', e.message);
+            process.exitCode = 1;
+          }
+          JS

@@ -1,39 +1,33 @@
-name: Diagnose NG
+name: Diagnose NG XLS
 on:
   workflow_dispatch:
-
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Test EIA response
-        env:
-          EIA_KEY: ${{ secrets.EIA_KEY }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install xlsx --no-save --no-package-lock
+      - name: Test EIA NG XLS
         run: |
           node --input-type=module <<'JS'
-          console.log('KEY:', process.env.EIA_KEY ? 'SET' : 'MISSING');
-          const u = new URL('https://api.eia.gov/v2/natural-gas/pri/fut/data/');
-          u.searchParams.set('api_key', process.env.EIA_KEY || '');
-          u.searchParams.set('frequency', 'daily');
-          u.searchParams.set('data[0]', 'value');
-          u.searchParams.append('facets[series][]', 'RNGWHHD');
-          u.searchParams.set('sort[0][column]', 'period');
-          u.searchParams.set('sort[0][direction]', 'desc');
-          u.searchParams.set('length', '5');
-          try {
-            const r = await fetch(u, {
-              headers: {
-                'User-Agent': 'Mozilla/5.0 Chrome/124.0 Safari/537.36',
-                'Accept': 'application/json'
-              },
-              signal: AbortSignal.timeout(20000)
-            });
-            console.log('HTTP:', r.status);
-            console.log('BODY:', (await r.text()).slice(0,500));
-            if (!r.ok) process.exitCode = 1;
-          } catch (e) {
-            console.log('ERROR:', e.message);
-            process.exitCode = 1;
-          }
+          import * as XLSX from 'xlsx';
+          const u='https://www.eia.gov/dnav/ng/hist_xls/RNGWHHDd.xls';
+          const r=await fetch(u,{headers:{
+            'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36',
+            'Accept':'*/*'
+          },signal:AbortSignal.timeout(30000)});
+          console.log('HTTP:',r.status);
+          console.log('TYPE:',r.headers.get('content-type'));
+          if(!r.ok) throw Error('Download failed');
+          const b=Buffer.from(await r.arrayBuffer());
+          console.log('BYTES:',b.length);
+          const w=XLSX.read(b,{type:'buffer'});
+          console.log('SHEETS:',w.SheetNames);
+          const rows=XLSX.utils.sheet_to_json(
+            w.Sheets[w.SheetNames[0]],{header:1,defval:null}
+          );
+          console.log('FIRST:',JSON.stringify(rows.slice(0,5)));
+          console.log('LAST:',JSON.stringify(rows.slice(-8)));
           JS
-

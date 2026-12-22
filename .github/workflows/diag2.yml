@@ -1,32 +1,44 @@
 
 name: diag2-energy
+
 on:
   workflow_dispatch:
-permissions:
-  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Test EIA JSON
+      - name: Test EIA browser headers
         run: |
           node --input-type=module <<'JS'
-          const u='https://www.eia.gov/petroleum/prices/data/12_series/D/PET_PRI_SPT_S1_D.json';
-          try {
-            const r=await fetch(u);
-            console.log('HTTP:',r.status);
-            const j=await r.json();
-            console.log('Release:',j.release_date);
-            console.log('Dates:',j.thead);
-            for(const x of j.tbody)
-              for(const [id,v] of Object.entries(x.data))
-                console.log(id,v[1],v[3]);
-          } catch(e) {
-            console.log('ERROR:',e.message);
-            process.exit(1);
+          const url = 'https://www.eia.gov/petroleum/prices/data/12_series/D/PET_PRI_SPT_S1_D.json';
+
+          const tests = [
+            ['Default', {}],
+            ['Chrome', {
+              'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
+              'Accept': 'application/json,text/plain,*/*',
+              'Referer': 'https://www.eia.gov/'
+            }]
+          ];
+
+          for (const [name, headers] of tests) {
+            console.log('\nTEST:', name);
+            try {
+              const r = await fetch(url, {headers});
+              const body = await r.text();
+              console.log('HTTP:', r.status);
+              console.log('TYPE:', r.headers.get('content-type'));
+              console.log('BODY:', body.slice(0, 500));
+
+              if (r.ok) {
+                const j = JSON.parse(body);
+                console.log('JSON OK');
+                console.log('Release:', j.release_date);
+                console.log('HEAD:', JSON.stringify(j.series?.[0]?.data?.slice(0, 2)));
+              }
+            } catch (e) {
+              console.log('ERROR:', e.message);
+            }
           }
           JS

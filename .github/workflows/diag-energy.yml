@@ -1,0 +1,46 @@
+
+name: Test Energy Sources
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test EIA and NG
+        run: |
+          node --input-type=module <<'JS'
+          const get=async u=>{
+            const r=await fetch(u,{
+              headers:{'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36'},
+              signal:AbortSignal.timeout(30000)
+            });
+            console.log('HTTP:',r.status);
+            if(!r.ok) throw Error('HTTP '+r.status);
+            return r;
+          };
+
+          try {
+            const u='https://www.eia.gov/petroleum/prices/data/12_series/D/PET_PRI_SPT_S1_D.json';
+            const j=await (await get(u)).json();
+            console.log('EIA TOP KEYS:',Object.keys(j));
+            console.log('THEAD:',JSON.stringify(j.thead));
+            console.log('SECTION KEYS:',Object.keys(j.section?.data||{}));
+            for(const [id,v] of Object.entries(j.section?.data||{})){
+              console.log('EIA SERIES:',id,JSON.stringify(v).slice(0,500));
+            }
+          } catch(e){console.log('EIA ERROR:',e.message)}
+
+          try {
+            const u='https://raw.githubusercontent.com/datasets/natural-gas/main/data/daily.csv';
+            const t=await (await get(u)).text();
+            const rows=t.trim().split(/\r?\n/);
+            const d=rows.slice(1).filter(x=>{
+              const a=x.split(',');
+              return a.length===2 && /^\d{4}-\d{2}-\d{2}$/.test(a[0]) && Number.isFinite(Number(a[1]));
+            });
+            console.log('NG ROWS:',d.length);
+            console.log('NG LAST:',d.slice(-2));
+          } catch(e){console.log('NG ERROR:',e.message)}
+          JS

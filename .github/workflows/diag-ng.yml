@@ -13,7 +13,7 @@ jobs:
           try {
             const r=await fetch(u,{
               headers:{'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36'},
-              signal:AbortSignal.timeout(20000)
+              signal:AbortSignal.timeout(60000)
             });
             const txt=await r.text();
             console.log('HTTP:',r.status);

@@ -44,3 +44,34 @@ jobs:
             console.log('NG LAST:',d.slice(-2));
           } catch(e){console.log('NG ERROR:',e.message)}
           JS
+
+      - name: Test Alternative NG Sources
+        run: |
+          node --input-type=module <<'JS'
+          const tests = [
+            ['KAPSARC','https://datasource.kapsarc.org/api/explore/v2.1/catalog/datasets/natural-gas-spot-price/records?limit=5&order_by=date%20DESC'],
+            ['ECO3MIN','https://eco3min.fr/dataset/natural-gas-price.csv']
+          ];
+          for (const [name,url] of tests) {
+            try {
+              const r=await fetch(url,{
+                headers:{'User-Agent':'Mozilla/5.0'},
+                signal:AbortSignal.timeout(30000)
+              });
+              console.log('\nSOURCE:',name,'HTTP:',r.status);
+              if(!r.ok) throw Error('HTTP '+r.status);
+              const t=await r.text();
+              if(name==='KAPSARC'){
+                const j=JSON.parse(t);
+                console.log('TOTAL:',j.total_count);
+                console.log('LATEST:',JSON.stringify(j.results?.slice(0,5)));
+              } else {
+                const rows=t.trim().split(/\r?\n/);
+                console.log('HEADER:',rows[0]);
+                console.log('LAST ROWS:',rows.slice(-5));
+              }
+            } catch(e) {
+              console.log(name,'ERROR:',e.message);
+            }
+          }
+          JS

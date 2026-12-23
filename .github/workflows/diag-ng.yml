@@ -1,33 +1,33 @@
-name: Diagnose NG XLS
+
+name: Diagnose NG FRED
 on:
   workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install xlsx --no-save --no-package-lock
-      - name: Test EIA NG XLS
+      - name: Test FRED
         run: |
           node --input-type=module <<'JS'
-          import * as XLSX from 'xlsx';
-          const u='https://www.eia.gov/dnav/ng/hist_xls/RNGWHHDd.xls';
-          const r=await fetch(u,{headers:{
-            'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36',
-            'Accept':'*/*'
-          },signal:AbortSignal.timeout(30000)});
-          console.log('HTTP:',r.status);
-          console.log('TYPE:',r.headers.get('content-type'));
-          if(!r.ok) throw Error('Download failed');
-          const b=Buffer.from(await r.arrayBuffer());
-          console.log('BYTES:',b.length);
-          const w=XLSX.read(b,{type:'buffer'});
-          console.log('SHEETS:',w.SheetNames);
-          const rows=XLSX.utils.sheet_to_json(
-            w.Sheets[w.SheetNames[0]],{header:1,defval:null}
-          );
-          console.log('FIRST:',JSON.stringify(rows.slice(0,5)));
-          console.log('LAST:',JSON.stringify(rows.slice(-8)));
+          const u='https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP';
+          try {
+            const r=await fetch(u,{
+              headers:{'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36'},
+              signal:AbortSignal.timeout(20000)
+            });
+            const txt=await r.text();
+            console.log('HTTP:',r.status);
+            console.log('BODY:',txt.slice(0,500));
+            const rows=txt.trim().split(/\r?\n/);
+            const data=rows.slice(1).filter(x=>{
+              const a=x.split(',');
+              return a.length>=2 && a[1]!=='.' && Number.isFinite(Number(a[1]));
+            });
+            console.log('ROWS:',data.length);
+            console.log('LAST:',data.slice(-2));
+            if(!r.ok || !data.length) throw Error('No NG data');
+          } catch(e) {
+            console.log('ERROR:',e.message);
+            process.exitCode=1;
+          }
           JS

@@ -1,4 +1,4 @@
-name: Diagnose NG Connection
+name: Test NG Dataset
 
 on:
   workflow_dispatch:
@@ -7,58 +7,32 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Diagnose FRED
+      - name: Test Henry Hub CSV
         run: |
           node --input-type=module <<'JS'
-          import {lookup} from 'node:dns/promises';
-          import {connect} from 'node:net';
-
-          const host='fred.stlouisfed.org';
-
+          const url='https://raw.githubusercontent.com/datasets/natural-gas/main/data/daily.csv';
           try {
-            const d=await lookup(host);
-            console.log('DNS: OK',d.address);
-          } catch(e) {
-            console.log('DNS ERROR:',e.message);
-          }
-
-          await new Promise(resolve=>{
-            const s=connect(443,host);
-            s.setTimeout(10000);
-            s.on('connect',()=>{
-              console.log('TCP 443: OK');
-              s.destroy();
-              resolve();
+            const r=await fetch(url,{
+              signal:AbortSignal.timeout(30000),
+              headers:{'User-Agent':'Mozilla/5.0'}
             });
-            s.on('timeout',()=>{
-              console.log('TCP ERROR: TIMEOUT');
-              s.destroy();
-              resolve();
-            });
-            s.on('error',e=>{
-              console.log('TCP ERROR:',e.message);
-              resolve();
-            });
-          });
-
-          try {
-            const u='https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP';
-            const r=await fetch(u,{
-              headers:{'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36'},
-              signal:AbortSignal.timeout(15000)
-            });
-            const txt=await r.text();
+            const body=await r.text();
             console.log('HTTP:',r.status);
-            console.log('BODY:',txt.slice(0,400));
-            const rows=txt.trim().split(/\r?\n/);
-            const data=rows.slice(1).filter(x=>{
-              const a=x.split(',');
-              return a.length>=2 && a[1]!=='.' && Number.isFinite(Number(a[1]));
-            });
+            console.log('BODY:',body.slice(0,150));
+            if(!r.ok) throw Error('HTTP failed');
+
+            const rows=body.trim().split(/\r?\n/);
+            const data=rows.slice(1).map(x=>x.split(','))
+              .filter(x=>x.length===2 &&
+                /^\d{4}-\d{2}-\d{2}$/.test(x[0]) &&
+                Number.isFinite(Number(x[1])));
+
             console.log('ROWS:',data.length);
             console.log('LAST:',data.slice(-2));
+
+            if(data.length<2) throw Error('Insufficient data');
           } catch(e) {
-            console.log('HTTPS ERROR:',e.message);
+            console.log('ERROR:',e.message);
+            process.exitCode=1;
           }
           JS
-

@@ -1,23 +1,55 @@
+name: Diagnose NG Connection
 
-name: Diagnose NG FRED
 on:
   workflow_dispatch:
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Test FRED
+      - name: Diagnose FRED
         run: |
           node --input-type=module <<'JS'
-          const u='https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP';
+          import {lookup} from 'node:dns/promises';
+          import {connect} from 'node:net';
+
+          const host='fred.stlouisfed.org';
+
           try {
+            const d=await lookup(host);
+            console.log('DNS: OK',d.address);
+          } catch(e) {
+            console.log('DNS ERROR:',e.message);
+          }
+
+          await new Promise(resolve=>{
+            const s=connect(443,host);
+            s.setTimeout(10000);
+            s.on('connect',()=>{
+              console.log('TCP 443: OK');
+              s.destroy();
+              resolve();
+            });
+            s.on('timeout',()=>{
+              console.log('TCP ERROR: TIMEOUT');
+              s.destroy();
+              resolve();
+            });
+            s.on('error',e=>{
+              console.log('TCP ERROR:',e.message);
+              resolve();
+            });
+          });
+
+          try {
+            const u='https://fred.stlouisfed.org/graph/fredgraph.csv?id=DHHNGSP';
             const r=await fetch(u,{
               headers:{'User-Agent':'Mozilla/5.0 Chrome/124.0 Safari/537.36'},
-              signal:AbortSignal.timeout(60000)
+              signal:AbortSignal.timeout(15000)
             });
             const txt=await r.text();
             console.log('HTTP:',r.status);
-            console.log('BODY:',txt.slice(0,500));
+            console.log('BODY:',txt.slice(0,400));
             const rows=txt.trim().split(/\r?\n/);
             const data=rows.slice(1).filter(x=>{
               const a=x.split(',');
@@ -25,9 +57,8 @@ jobs:
             });
             console.log('ROWS:',data.length);
             console.log('LAST:',data.slice(-2));
-            if(!r.ok || !data.length) throw Error('No NG data');
           } catch(e) {
-            console.log('ERROR:',e.message);
-            process.exitCode=1;
+            console.log('HTTPS ERROR:',e.message);
           }
           JS
+

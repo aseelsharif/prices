@@ -1,0 +1,25 @@
+name: energy
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node energy.mjs
+        env:
+          EIA_KEY: ${{ secrets.EIA_KEY }}
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add eia
+          git diff --cached --quiet || git commit -m "energy update"
+          git pull --rebase
+          git push
